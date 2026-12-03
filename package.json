@@ -8,7 +8,10 @@
     ],
     "scripts": {
         "dev:server": "npm run dev --workspace=@taskhubly/server",
-        "dev.client": "npm run dev --workspace=@taskhubly/client"
+        "dev.client": "npm run dev --workspace=@taskhubly/client",
+        "test": "npm run test --workspace=@taskhubly/server",
+        "build": "npm run build --workspace=@taskhubly/client",
+        "ci": "npm run test && npm run build"
     },
     "dependencies": {
         "uuid": "^14.0.3"
