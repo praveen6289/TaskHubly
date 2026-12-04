@@ -1,0 +1,51 @@
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: taskhubly-server
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/taskhubly
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - taskhubly-network
+
+  mongo:
+    image: mongo:8
+    container_name: taskhubly-mongo
+    volumes:
+      - taskhubly_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - taskhubly-network
+
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: taskhubly-client
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+    networks:
+      - taskhubly-network
+
+volumes:
+  taskhubly_mongo_data:
+
+networks:
+  taskhubly-network:
+    driver: bridge
