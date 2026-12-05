@@ -1,0 +1,91 @@
+
+const API_BASE_URL = "/api";
+
+async function apiRequest(endpoint, options = {}) {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+    },
+  });
+
+  const responseText = await response.text();
+
+  let data = null;
+
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      data = { message: responseText };
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(data?.message || "Something went wrong");
+  }
+
+  return data;
+}
+
+// TASK API
+
+export async function getTasks(signal) {
+  return apiRequest("/tasks", { signal });
+}
+
+export async function getTaskById(taskId, signal) {
+  return apiRequest(`/tasks/${taskId}`, { signal });
+}
+
+export async function createTask(task) {
+  return apiRequest("/tasks", {
+    method: "POST",
+    body: JSON.stringify(task),
+  });
+}
+
+export async function updateTask(taskId, updates) {
+  return apiRequest(`/tasks/${taskId}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function deleteTask(taskId) {
+  return apiRequest(`/tasks/${taskId}`, {
+    method: "DELETE",
+  });
+}
+
+// PROJECT API
+
+export async function getProjects(signal) {
+  return apiRequest("/projects", { signal });
+}
+
+export async function getProjectById(projectId, signal) {
+  return apiRequest(`/projects/${projectId}`, { signal });
+}
+
+export async function createProject(project) {
+  return apiRequest("/projects", {
+    method: "POST",
+    body: JSON.stringify(project),
+  });
+}
+
+export async function updateProject(projectId, updates) {
+  return apiRequest(`/projects/${projectId}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function deleteProject(projectId) {
+  return apiRequest(`/projects/${projectId}`, {
+    method: "DELETE",
+  });
+}

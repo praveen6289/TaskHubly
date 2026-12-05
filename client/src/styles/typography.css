@@ -1,0 +1,58 @@
+body {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  color: var(--color-text);
+  font-size: var(--font-size-page);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+h2 {
+  color: var(--color-text);
+  font-size: var(--font-size-xl);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+h3 {
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+p {
+  color: var(--color-text-secondary);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgb(81 69 229 / 25%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  h1 {
+    font-size: 25px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+}

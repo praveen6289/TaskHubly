@@ -1,0 +1,30 @@
+.container {
+  display: flex;
+  min-height: 60vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.code {
+  margin: 0 0 8px;
+  color: #5145e5;
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.container h1 {
+  margin: 12px 0 8px;
+  color: #172033;
+  font-size: 26px;
+}
+
+.container > p:not(.code) {
+  max-width: 420px;
+  margin: 0 0 22px;
+  color: #667085;
+  font-size: 14px;
+}

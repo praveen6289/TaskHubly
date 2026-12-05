@@ -1,0 +1,132 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 30px;
+  border-bottom: 1px solid #e5e7eb;
+  background: rgb(255 255 255 / 96%);
+}
+
+.left {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #98a2b3;
+  font-size: 13px;
+}
+
+.breadcrumb strong {
+  color: #172033;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.separator {
+  color: #c4c9d2;
+}
+
+.searchForm {
+  display: flex;
+  width: min(360px, 42vw);
+  height: 40px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #98a2b3;
+}
+
+.searchForm:focus-within {
+  border-color: #5145e5;
+  box-shadow: 0 0 0 3px rgb(81 69 229 / 10%);
+}
+
+.searchForm input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #172033;
+  font: inherit;
+  font-size: 13px;
+}
+
+.searchForm input::placeholder {
+  color: #98a2b3;
+}
+
+.searchForm button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #f2f1ff;
+  color: #5145e5;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.menuButton {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #344054;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.menuButton:hover {
+  background: #f6f7fb;
+}
+
+@media (max-width: 767px) {
+  .header {
+    min-height: 64px;
+    padding: 0 16px;
+  }
+
+  .menuButton {
+    display: grid;
+    place-items: center;
+  }
+
+  .breadcrumb {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .breadcrumb strong {
+    font-size: 13px;
+  }
+
+  .searchForm {
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .searchForm input,
+  .searchForm button {
+    display: none;
+  }
+}

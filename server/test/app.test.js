@@ -207,23 +207,22 @@ test("PATCH with null title should return 400", async () => {
   assert.equal(response.body.message, "Title must be a non-empty string");
 });
 
-test("PATCH with string completed value should return 400", async () => {
+
+
+test("PATCH with legacy completed field should return 400", async () => {
   const response = await request(app)
     .patch("/api/tasks/test-task-id")
-    .send({ completed: "true" });
+    .send({ completed: true });
 
   assert.equal(response.status, 400);
-  assert.equal(response.body.message, "Completed must be a boolean");
+  assert.equal(response.body.status, "error");
+  assert.equal(
+    response.body.message,
+    "Invalid or missing update fields"
+  );
 });
 
-test("PATCH with null completed value should return 400", async () => {
-  const response = await request(app)
-    .patch("/api/tasks/test-task-id")
-    .send({ completed: null });
 
-  assert.equal(response.status, 400);
-  assert.equal(response.body.message, "Completed must be a boolean");
-});
 
 test("PATCH with createdAt field should return 400", async () => {
   const response = await request(app)
@@ -279,4 +278,89 @@ test("Separate requests should have unique request IDs", async () => {
     firstResponse.headers["x-request-id"],
     secondResponse.headers["x-request-id"],
   );
+});
+
+
+test("POST project without name should return 400", async () => {
+  const response = await request(app)
+    .post("/api/projects")
+    .send({ description: "Project description" });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.status, "error");
+  assert.equal(response.body.message, "Project name is required");
+});
+
+test("POST project with whitespace-only name should return 400", async () => {
+  const response = await request(app)
+    .post("/api/projects")
+    .send({ name: "   " });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Project name is required");
+});
+
+test("POST project with non-string description should return 400", async () => {
+  const response = await request(app)
+    .post("/api/projects")
+    .send({ name: "TaskHubly", description: 123 });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.status, "error");
+});
+
+test("PATCH project with unsupported fields should return 400", async () => {
+  const response = await request(app)
+    .patch("/api/projects/test-project-id")
+    .send({ createdAt: "2026-01-01" });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Invalid or missing update fields");
+});
+
+test("PATCH project with empty name should return 400", async () => {
+  const response = await request(app)
+    .patch("/api/projects/test-project-id")
+    .send({ name: " " });
+
+  assert.equal(response.status, 400);
+  assert.equal(
+    response.body.message,
+    "Project name must be a non-empty string"
+  );
+});
+test("POST task with invalid description should return 400", async () => {
+  const response = await request(app)
+    .post("/api/tasks")
+    .send({ title: "Test task", description: 123 });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Task description must be a string");
+});
+
+test("POST task with invalid project ID type should return 400", async () => {
+  const response = await request(app)
+    .post("/api/tasks")
+    .send({ title: "Test task", projectId: 123 });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Invalid project ID");
+});
+
+test("PATCH with invalid task status should return 400", async () => {
+  const response = await request(app)
+    .patch("/api/tasks/test-task-id")
+    .send({ status: "pending" });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Invalid task status");
+});
+
+test("PATCH with invalid project ID type should return 400", async () => {
+  const response = await request(app)
+    .patch("/api/tasks/test-task-id")
+    .send({ projectId: 123 });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Invalid project ID");
 });

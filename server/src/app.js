@@ -1,5 +1,6 @@
 import express from "express";
 import taskRoutes from "./routes/taskRoutes.js";
+import projectRoutes from "./routes/projectRoutes.js";
 import requestLogger from "./middleware/requestLogger.js";
 import errorHandler from "./middleware/errorHandler.js";
 import notFoundHandler from "./middleware/notFoundHandler.js";
@@ -16,9 +17,9 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/tasks", taskRoutes);
+app.use("/api/projects", projectRoutes);
 
 app.use(notFoundHandler);
-
 app.use(errorHandler);
 
 export default app;

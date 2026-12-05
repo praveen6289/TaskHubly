@@ -1,61 +1,98 @@
 import { v4 as uuid } from "uuid";
 import { getDatabase } from "../config/database.js";
 
-export async function createTask(title) {
+const tasksCollection = () => getDatabase().collection("tasks");
+
+function normalizeTask(task) {
+  if (!task) return null;
+
+  const { completed, ...rest } = task;
+
+  return {
+    ...rest,
+    status: task.status ?? (completed === true ? "done" : "todo"),
+  };
+}
+
+export async function createTask({
+  title,
+  description = "",
+  projectId,
+  startAt,
+  endAt,
+}) {
+  const now = new Date();
+
   const task = {
     id: uuid(),
     title,
-    completed: false,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    description,
+    projectId,
+    startAt: new Date(startAt),
+    endAt: new Date(endAt),
+    status: "todo",
+    createdAt: now,
+    updatedAt: now,
   };
 
-  const database = getDatabase();
-
-  await database.collection("tasks").insertOne(task);
+  await tasksCollection().insertOne(task);
 
   return task;
 }
 
 export async function getAllTasks() {
-  const database = getDatabase();
+  const tasks = await tasksCollection()
+    .find({})
+    .sort({ createdAt: -1 })
+    .toArray();
 
-  return await database.collection("tasks").find({}).toArray();
+  return tasks.map(normalizeTask);
 }
 
 export async function getTaskById(id) {
-  const database = getDatabase();
-
-  return await database.collection("tasks").findOne({ id });
+  const task = await tasksCollection().findOne({ id });
+  return normalizeTask(task);
 }
 
 export async function updateTaskById(id, updates) {
-  const database = getDatabase();
+  const existingTask = await tasksCollection().findOne({ id });
 
-  const updateData = {
+  if (!existingTask) {
+    return null;
+  }
+
+  const currentTask = normalizeTask(existingTask);
+
+  if (updates.status) {
+    const allowedTransitions = {
+      todo: ["in_progress"],
+      in_progress: ["done"],
+      done: [],
+    };
+
+    if (!allowedTransitions[currentTask.status]?.includes(updates.status)) {
+      return { transitionError: true };
+    }
+  }
+
+  const updateDocument = {
     ...updates,
     updatedAt: new Date(),
   };
 
-  const result = await database
-    .collection("tasks")
-    .updateOne({ id }, { $set: updateData });
+  await tasksCollection().updateOne(
+    { id },
+    {
+      $set: updateDocument,
+      $unset: { completed: "" },
+    },
+  );
 
-  if (result.matchedCount === 0) {
-    return null;
-  }
-
-  return await getTaskById(id);
+  const updatedTask = await tasksCollection().findOne({ id });
+  return normalizeTask(updatedTask);
 }
 
 export async function deleteTaskById(id) {
-  const database = getDatabase();
-
-  const result = await database.collection("tasks").deleteOne({ id });
-
-  if (result.deletedCount === 0) {
-    return false;
-  }
-
-  return true;
+  const result = await tasksCollection().deleteOne({ id });
+  return result.deletedCount === 1;
 }
