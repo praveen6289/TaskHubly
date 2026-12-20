@@ -37,6 +37,7 @@ jobs:
           NODE_ENV: test
           PORT: 5000
           MONGODB_URI: mongodb://127.0.0.1:27017/taskhubly_test
+          TASKHUBLY_TEST_MONGODB_URI: ${{ secrets.TASKHUBLY_TEST_MONGODB_URI }}
         run: npm run test --workspace=@taskhubly/server
 
       - name: Build frontend
