@@ -1,33 +1,31 @@
 import { useEffect, useState } from "react";
-import {
-  getProjects,
-  createProject,
-  updateProject,
-  deleteProject,
-} from "../services/projectService.js";
-import { getTasks } from "../services/taskService.js";
 import { Link } from "react-router-dom";
 
-const DESCRIPTION_MIN_LENGTH = 10;
-const DESCRIPTION_MAX_LENGTH = 250;
+import { getProjects, deleteProject, getTasks } from "../services/api.js";
+
+import ProjectFormModal from "../features/projects/components/ProjectFormModal.js";
+import ConfirmDialog from "../components/common/ConfirmDialog.js";
+
+function getProjectFromResponse(response) {
+  return (
+    response?.data?.project ?? response?.data ?? response?.project ?? response
+  );
+}
 
 function Projects() {
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [saving, setSaving] = useState(false);
+
   const [deletingId, setDeletingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [showForm, setShowForm] = useState(false);
-  const [editingProjectId, setEditingProjectId] = useState(null);
+  const [editingProject, setEditingProject] = useState(null);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-  });
-
+  // Load projects and tasks
   useEffect(() => {
     const controller = new AbortController();
 
@@ -56,125 +54,61 @@ function Projects() {
     return () => controller.abort();
   }, []);
 
-  function resetForm() {
-    setFormData({ name: "", description: "" });
-    setFieldErrors({});
-    setEditingProjectId(null);
-    setShowForm(false);
-  }
-
-  function handleInputChange(event) {
-    const { name, value } = event.target;
-
-    setFormData((current) => ({
-      ...current,
-      [name]: value,
-    }));
-
-    setFieldErrors((current) => ({
-      ...current,
-      [name]: "",
-    }));
-  }
-
+  // Open create project modal
   function handleCreateClick() {
     setError("");
-    setFieldErrors({});
-    setEditingProjectId(null);
-    setFormData({ name: "", description: "" });
+    setEditingProject(null);
     setShowForm(true);
   }
 
+  // Open edit project modal
   function handleEditClick(project) {
     setError("");
-    setFieldErrors({});
-    setEditingProjectId(project.id);
-    setFormData({
-      name: project.name || "",
-      description: project.description || "",
-    });
+    setEditingProject(project);
     setShowForm(true);
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  // Close project form modal
+  function handleCloseForm() {
+    setShowForm(false);
+    setEditingProject(null);
+  }
 
-    const name = formData.name.trim();
-    const description = formData.description.trim();
-    const errors = {};
+  // Handle successful project creation or update
+  async function handleProjectSaved(savedResponse) {
+    const savedProject = getProjectFromResponse(savedResponse);
 
-    if (!name) {
-      errors.name = "Project name is required.";
-    } else if (name.length < 3) {
-      errors.name = "Project name must contain at least 3 characters.";
-    } else if (name.length > 100) {
-      errors.name = "Project name cannot exceed 100 characters.";
-    }
-
-    if (description.length > 0 && description.length < DESCRIPTION_MIN_LENGTH) {
-      errors.description = "Description must contain at least 10 characters.";
-    } else if (description.length > DESCRIPTION_MAX_LENGTH) {
-      errors.description = "Description cannot exceed 250 characters.";
-    }
-
-    setFieldErrors(errors);
-
-    if (Object.keys(errors).length > 0) {
-      return;
-    }
-
-    setSaving(true);
-    setError("");
-
-    try {
-      if (editingProjectId !== null) {
-        const response = await updateProject(editingProjectId, {
-          name,
-          description,
-        });
-
-        setProjects((current) =>
-          current.map((project) =>
-            project.id === editingProjectId ? response.data : project,
-          ),
+    if (savedProject?.id) {
+      setProjects((current) => {
+        const exists = current.some(
+          (project) => project.id === savedProject.id,
         );
-      } else {
-        const response = await createProject({ name, description });
 
-        setProjects((current) => [response.data, ...current]);
+        if (exists) {
+          return current.map((project) =>
+            project.id === savedProject.id ? savedProject : project,
+          );
+        }
+
+        return [savedProject, ...current];
+      });
+    } else {
+      // Refresh if the modal does not return the saved project.
+      try {
+        const response = await getProjects();
+        setProjects(response.data);
+      } catch (err) {
+        setError(
+          err.message ||
+            "Project saved, but the project list could not refresh.",
+        );
       }
-
-      resetForm();
-    } catch (err) {
-      setError(err.message || "Unable to save the project.");
-    } finally {
-      setSaving(false);
     }
+
+    handleCloseForm();
   }
 
-  async function handleDelete(project) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${project.name}"?`,
-    );
-
-    if (!confirmed) return;
-
-    setDeletingId(project.id);
-    setError("");
-
-    try {
-      await deleteProject(project.id);
-
-      setProjects((current) =>
-        current.filter((item) => item.id !== project.id),
-      );
-    } catch (err) {
-      setError(err.message || "Unable to delete the project.");
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
+  // Calculate project task statistics
   function getProjectStats(projectId) {
     const projectTasks = tasks.filter((task) => task.projectId === projectId);
 
@@ -193,6 +127,57 @@ function Projects() {
     };
   }
 
+  // Open delete confirmation or block deletion
+  function handleDelete(project) {
+    const stats = getProjectStats(project.id);
+
+    if (stats.total > 0) {
+      setError(
+        `Cannot delete "${project.name}" because it contains ${stats.total} task(s). Move or delete those tasks first.`,
+      );
+      return;
+    }
+
+    setError("");
+    setDeleteTarget(project);
+  }
+
+  // Confirm project deletion
+  async function confirmDelete() {
+    if (!deleteTarget || deletingId !== null) {
+      return;
+    }
+
+    const project = deleteTarget;
+
+    setDeletingId(project.id);
+    setError("");
+
+    try {
+      await deleteProject(project.id);
+
+      setProjects((current) =>
+        current.filter((item) => item.id !== project.id),
+      );
+
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(err.message || "Unable to delete the project.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  // Close delete confirmation
+  function handleCancelDelete() {
+    if (deletingId !== null) {
+      return;
+    }
+
+    setDeleteTarget(null);
+  }
+
+  // Loading state
   if (loading) {
     return (
       <main className="page-container">
@@ -203,6 +188,7 @@ function Projects() {
 
   return (
     <main className="page-container projects-page">
+      {/* Page Header */}
       <header className="page-header projects-page-header">
         <div>
           <span className="page-eyebrow">WORKSPACE</span>
@@ -219,140 +205,19 @@ function Projects() {
         </button>
       </header>
 
+      {/* Error Message */}
       {error && (
         <div className="error-message" role="alert">
           {error}
         </div>
       )}
 
-      {showForm && (
-        <section className="project-form-card">
-          <div className="project-form-heading">
-            <div>
-              <h2>
-                {editingProjectId !== null
-                  ? "Edit Project"
-                  : "Create New Project"}
-              </h2>
-              <p>
-                {editingProjectId !== null
-                  ? "Update your project information."
-                  : "Add a new project to your workspace."}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={resetForm}
-              disabled={saving}
-            >
-              Cancel
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="project-form" noValidate>
-            <div className="form-group">
-              <label htmlFor="project-name">
-                Project Name <span className="required-mark">*</span>
-              </label>
-
-              <input
-                id="project-name"
-                name="name"
-                type="text"
-                placeholder="Enter project name"
-                value={formData.name}
-                onChange={handleInputChange}
-                maxLength={100}
-                className={fieldErrors.name ? "input-error" : ""}
-                aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={
-                  fieldErrors.name ? "project-name-error" : undefined
-                }
-              />
-
-              {fieldErrors.name && (
-                <p id="project-name-error" className="field-error" role="alert">
-                  {fieldErrors.name}
-                </p>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="project-description">
-                Description <span className="optional-label">Optional</span>
-              </label>
-
-              <textarea
-                id="project-description"
-                name="description"
-                placeholder="Describe your project"
-                value={formData.description}
-                onChange={handleInputChange}
-                rows={4}
-                minLength={DESCRIPTION_MIN_LENGTH}
-                maxLength={DESCRIPTION_MAX_LENGTH}
-                className={fieldErrors.description ? "input-error" : ""}
-                aria-invalid={Boolean(fieldErrors.description)}
-                aria-describedby="project-description-counter project-description-hint"
-              />
-
-              <div className="project-description-meta">
-                <p id="project-description-hint" className="form-field-hint">
-                  Leave empty or enter 10–250 characters.
-                </p>
-
-                <span
-                  id="project-description-counter"
-                  className="description-counter"
-                  aria-live="polite"
-                >
-                  {formData.description.length} / {DESCRIPTION_MAX_LENGTH}
-                </span>
-              </div>
-
-              {fieldErrors.description && (
-                <p
-                  id="project-description-error"
-                  className="field-error"
-                  role="alert"
-                >
-                  {fieldErrors.description}
-                </p>
-              )}
-            </div>
-
-            <div className="project-form-actions">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={resetForm}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving..."
-                  : editingProjectId !== null
-                    ? "Save Changes"
-                    : "Create Project"}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
+      {/* Projects Overview */}
       <section className="projects-overview">
         <div className="section-heading">
           <div>
             <h2>Your Projects</h2>
+
             <p>
               {projects.length} {projects.length === 1 ? "project" : "projects"}{" "}
               in your workspace.
@@ -360,9 +225,11 @@ function Projects() {
           </div>
         </div>
 
+        {/* Empty State */}
         {projects.length === 0 ? (
           <div className="projects-empty-state">
             <h3>No projects yet</h3>
+
             <p>Create your first project to organize your tasks.</p>
 
             <button
@@ -374,12 +241,14 @@ function Projects() {
             </button>
           </div>
         ) : (
+          /* Project Cards */
           <div className="projects-grid">
             {projects.map((project) => {
               const stats = getProjectStats(project.id);
 
               return (
                 <article className="project-card" key={project.id}>
+                  {/* Card Header */}
                   <div className="project-card-header">
                     <div className="project-icon">
                       <span>▣</span>
@@ -393,6 +262,7 @@ function Projects() {
                       >
                         Open
                       </Link>
+
                       <button
                         type="button"
                         className="project-action-button"
@@ -415,17 +285,20 @@ function Projects() {
                     </div>
                   </div>
 
+                  {/* Project Information */}
                   <h3 className="project-card-title">{project.name}</h3>
 
                   <p className="project-card-description">
                     {project.description || "No description provided."}
                   </p>
 
+                  {/* Project Statistics */}
                   <div className="project-card-meta">
                     <span>{stats.total} tasks</span>
                     <span>{stats.completed} completed</span>
                   </div>
 
+                  {/* Progress Bar */}
                   <div
                     className="project-progress-track"
                     role="progressbar"
@@ -436,7 +309,9 @@ function Projects() {
                   >
                     <div
                       className="project-progress-fill"
-                      style={{ width: `${stats.progress}%` }}
+                      style={{
+                        width: `${stats.progress}%`,
+                      }}
                     />
                   </div>
 
@@ -450,6 +325,32 @@ function Projects() {
           </div>
         )}
       </section>
+
+      {/* Create / Edit Project Modal */}
+      <ProjectFormModal
+        open={showForm}
+        project={editingProject}
+        projects={projects}
+        onClose={handleCloseForm}
+        onSaved={handleProjectSaved}
+      />
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Delete project?"
+        message={
+          deleteTarget
+            ? `Are you sure you want to permanently delete "${deleteTarget.name}"? This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete Project"
+        cancelLabel="Cancel"
+        onConfirm={confirmDelete}
+        onCancel={handleCancelDelete}
+        pending={deletingId !== null}
+        variant="danger"
+      />
     </main>
   );
 }

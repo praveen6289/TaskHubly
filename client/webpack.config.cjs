@@ -9,6 +9,7 @@ module.exports = {
     filename: "bundle.js",
     publicPath: "/",
     clean: true,
+    assetModuleFilename: "assets/[name][contenthash][ext]",
   },
 
   module: {
@@ -18,6 +19,12 @@ module.exports = {
         test: /\.(js|jsx)$/,
         exclude: /node_modules/,
         use: "babel-loader",
+      },
+
+      // Images and other assets
+      {
+        test: /\.(png|jpe?g|gif|svg|webp|ico)$/i,
+        type: "asset/resource",
       },
 
       // CSS Modules
@@ -53,6 +60,10 @@ module.exports = {
   plugins: [
     new HtmlWebpackPlugin({
       template: "./public/index.html",
+      favicon: path.resolve(
+        __dirname,
+        "src/assets/branding/taskhubly-icon.png",
+      ),
     }),
   ],
 

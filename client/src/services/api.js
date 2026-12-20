@@ -1,9 +1,17 @@
-
 const API_BASE_URL = "/api";
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
 async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    credentials: "same-origin",
     headers: {
       Accept: "application/json",
       ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -24,10 +32,46 @@ async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data?.message || "Something went wrong");
+    throw new ApiError(
+      data?.message || "Something went wrong",
+      response.status,
+    );
   }
 
   return data;
+}
+
+// AUTH API
+
+export async function registerUser(details) {
+  return apiRequest("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export async function loginUser(credentials) {
+  return apiRequest("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(credentials),
+  });
+}
+
+export async function getCurrentUser(signal) {
+  return apiRequest("/auth/me", { signal });
+}
+
+export async function changePasswordUser(details) {
+  return apiRequest("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify(details),
+  });
+}
+
+export async function logoutUser() {
+  return apiRequest("/auth/logout", {
+    method: "POST",
+  });
 }
 
 // TASK API

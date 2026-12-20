@@ -3,8 +3,6 @@ import { createTask } from "../services/api.js";
 import { getProjects } from "../services/api.js";
 import styles from "./CreateTask.module.css";
 
-console.log("CreateTask CSS module:", styles);
-
 function CreateTask({
   onTaskCreated,
   initialProjectId = "",

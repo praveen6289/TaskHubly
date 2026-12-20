@@ -4,7 +4,33 @@ import {
   getProjectById,
   updateProjectById,
   deleteProjectById,
+  normalizeProjectName,
 } from "../services/projectServices.js";
+
+const MIN_DESCRIPTION_LENGTH = 10;
+const MAX_DESCRIPTION_LENGTH = 250;
+
+function isDuplicateKeyError(error) {
+  return error?.code === 11000;
+}
+
+function validateDescription(description) {
+  if (typeof description !== "string") {
+    return "Project description must be a string";
+  }
+
+  const trimmedDescription = description.trim();
+
+  if (
+    trimmedDescription.length > 0 &&
+    (trimmedDescription.length < MIN_DESCRIPTION_LENGTH ||
+      trimmedDescription.length > MAX_DESCRIPTION_LENGTH)
+  ) {
+    return `Project description must be between ${MIN_DESCRIPTION_LENGTH} and ${MAX_DESCRIPTION_LENGTH} characters`;
+  }
+
+  return null;
+}
 
 export async function postProjectController(req, res) {
   const { name, description = "" } = req.body ?? {};
@@ -16,27 +42,41 @@ export async function postProjectController(req, res) {
     });
   }
 
-  if (typeof description !== "string") {
+  const descriptionError = validateDescription(description);
+
+  if (descriptionError) {
     return res.status(400).json({
       status: "error",
-      message: "Project description must be a string",
+      message: descriptionError,
     });
   }
 
-  const project = await createProject({
-    name: name.trim(),
-    description: description.trim(),
-  });
+  try {
+    const project = await createProject({
+      userId: req.user.id,
+      name: normalizeProjectName(name),
+      description: description.trim(),
+    });
 
-  return res.status(201).json({
-    status: "success",
-    message: "Project created successfully",
-    data: project,
-  });
+    return res.status(201).json({
+      status: "success",
+      message: "Project created successfully",
+      data: project,
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      return res.status(409).json({
+        status: "error",
+        message: "A project with this name already exists",
+      });
+    }
+
+    throw error;
+  }
 }
 
 export async function getAllProjectsController(req, res) {
-  const projects = await getAllProjects();
+  const projects = await getAllProjects(req.user.id);
 
   return res.status(200).json({
     status: "success",
@@ -45,7 +85,7 @@ export async function getAllProjectsController(req, res) {
 }
 
 export async function getProjectByIdController(req, res) {
-  const project = await getProjectById(req.params.id);
+  const project = await getProjectById(req.params.id, req.user.id);
 
   if (!project) {
     return res.status(404).json({
@@ -93,38 +133,55 @@ export async function updateProjectController(req, res) {
       });
     }
 
-    normalizedUpdates.name = updates.name.trim();
+    normalizedUpdates.name = normalizeProjectName(updates.name);
   }
 
   if ("description" in updates) {
-    if (typeof updates.description !== "string") {
+    const descriptionError = validateDescription(updates.description);
+
+    if (descriptionError) {
       return res.status(400).json({
         status: "error",
-        message: "Project description must be a string",
+        message: descriptionError,
       });
     }
 
     normalizedUpdates.description = updates.description.trim();
   }
 
-  const project = await updateProjectById(req.params.id, normalizedUpdates);
+  try {
+    const project = await updateProjectById(
+      req.params.id,
+      req.user.id,
+      normalizedUpdates,
+    );
 
-  if (!project) {
-    return res.status(404).json({
-      status: "error",
-      message: "Project not found",
+    if (!project) {
+      return res.status(404).json({
+        status: "error",
+        message: "Project not found",
+      });
+    }
+
+    return res.status(200).json({
+      status: "success",
+      message: "Project updated successfully",
+      data: project,
     });
-  }
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      return res.status(409).json({
+        status: "error",
+        message: "A project with this name already exists",
+      });
+    }
 
-  return res.status(200).json({
-    status: "success",
-    message: "Project updated successfully",
-    data: project,
-  });
+    throw error;
+  }
 }
 
 export async function deleteProjectController(req, res) {
-  const result = await deleteProjectById(req.params.id);
+  const result = await deleteProjectById(req.params.id, req.user.id);
 
   if (result.reason === "not_found") {
     return res.status(404).json({

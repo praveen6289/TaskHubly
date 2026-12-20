@@ -8,7 +8,11 @@ import {
   deleteProjectController,
 } from "../controllers/projectController.js";
 
+import authenticate from "../middleware/authenticate.js";
+
 const router = Router();
+
+router.use(authenticate);
 
 router.post("/", postProjectController);
 router.get("/", getAllProjectsController);

@@ -10,7 +10,7 @@ export default function NotFound() {
       <p className={styles.code}>404</p>
       <h1>Page not found</h1>
       <p>The page you are looking for does not exist or may have moved.</p>
-      <Button onClick={() => navigate("/")}>Back to Dashboard</Button>
+      <Button onClick={() => navigate("/app")}>Back to Dashboard</Button>
     </section>
   );
 }

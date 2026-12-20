@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import styles from "./Header.module.css";
 
 function getPageTitle(pathname) {
-  if (pathname === "/") return "Dashboard";
+  if (pathname === "/app") return "Dashboard";
   if (pathname === "/projects") return "Projects";
   if (pathname.startsWith("/projects/")) return "Project Details";
   if (pathname === "/tasks") return "My Tasks";
