@@ -6,8 +6,12 @@ import {
   deleteTaskById,
 } from "../services/taskServices.js";
 
+import { getProjectById } from "../services/projectServices.js";
+
+const allowedStatuses = ["todo", "in_progress", "done"];
+
 export async function postTaskController(req, res) {
-  const { title } = req.body ?? {};
+  const { title, description = "", projectId, startAt, endAt } = req.body ?? {};
 
   if (typeof title !== "string" || !title.trim()) {
     return res.status(400).json({
@@ -16,7 +20,67 @@ export async function postTaskController(req, res) {
     });
   }
 
-  const task = await createTask(title.trim());
+  if (typeof description !== "string") {
+    return res.status(400).json({
+      status: "error",
+      message: "Task description must be a string",
+    });
+  }
+
+  if (typeof projectId !== "string" || !projectId.trim()) {
+    return res.status(400).json({
+      status: "error",
+      message: "Invalid project ID",
+    });
+  }
+
+  const parsedStartAt = new Date(startAt);
+  const parsedEndAt = new Date(endAt);
+
+  if (
+    typeof startAt !== "string" ||
+    !startAt.trim() ||
+    Number.isNaN(parsedStartAt.getTime())
+  ) {
+    return res.status(400).json({
+      status: "error",
+      message: "A valid task start date and time are required",
+    });
+  }
+
+  if (
+    typeof endAt !== "string" ||
+    !endAt.trim() ||
+    Number.isNaN(parsedEndAt.getTime())
+  ) {
+    return res.status(400).json({
+      status: "error",
+      message: "A valid task end date and time are required",
+    });
+  }
+
+  if (parsedEndAt <= parsedStartAt) {
+    return res.status(400).json({
+      status: "error",
+      message: "Task end date and time must be later than the start",
+    });
+  }
+
+  const task = await createTask({
+    userId: req.user.id,
+    title: title.trim(),
+    description: description.trim(),
+    projectId: projectId.trim(),
+    startAt: parsedStartAt,
+    endAt: parsedEndAt,
+  });
+
+  if (task?.projectNotFound) {
+    return res.status(400).json({
+      status: "error",
+      message: "Project not found",
+    });
+  }
 
   return res.status(201).json({
     status: "success",
@@ -26,7 +90,7 @@ export async function postTaskController(req, res) {
 }
 
 export async function getAllTasksController(req, res) {
-  const tasks = await getAllTasks();
+  const tasks = await getAllTasks(req.user.id);
 
   return res.status(200).json({
     status: "success",
@@ -35,7 +99,7 @@ export async function getAllTasksController(req, res) {
 }
 
 export async function getTaskByIdController(req, res) {
-  const task = await getTaskById(req.params.id);
+  const task = await getTaskById(req.params.id, req.user.id);
 
   if (!task) {
     return res.status(404).json({
@@ -60,7 +124,15 @@ export async function updateTaskController(req, res) {
     });
   }
 
-  const allowedFields = ["title", "completed"];
+  const allowedFields = [
+    "title",
+    "description",
+    "projectId",
+    "status",
+    "startAt",
+    "endAt",
+  ];
+
   const fields = Object.keys(updates);
 
   if (
@@ -83,10 +155,73 @@ export async function updateTaskController(req, res) {
     });
   }
 
-  if ("completed" in updates && typeof updates.completed !== "boolean") {
+  if ("description" in updates && typeof updates.description !== "string") {
     return res.status(400).json({
       status: "error",
-      message: "Completed must be a boolean",
+      message: "Task description must be a string",
+    });
+  }
+
+  if (
+    "projectId" in updates &&
+    (typeof updates.projectId !== "string" || !updates.projectId.trim())
+  ) {
+    return res.status(400).json({
+      status: "error",
+      message: "Invalid project ID",
+    });
+  }
+
+  if ("status" in updates && !allowedStatuses.includes(updates.status)) {
+    return res.status(400).json({
+      status: "error",
+      message: "Invalid task status",
+    });
+  }
+
+  for (const field of ["startAt", "endAt"]) {
+    if (
+      field in updates &&
+      (typeof updates[field] !== "string" || !updates[field].trim())
+    ) {
+      return res.status(400).json({
+        status: "error",
+        message: `Task ${field === "startAt" ? "start" : "end"} date and time must be a valid string`,
+      });
+    }
+  }
+
+  const existingTask = await getTaskById(req.params.id, req.user.id);
+
+  if (!existingTask) {
+    return res.status(404).json({
+      status: "error",
+      message: "Task not found",
+    });
+  }
+
+  const startAt = updates.startAt ?? existingTask.startAt;
+  const endAt = updates.endAt ?? existingTask.endAt;
+
+  const parsedStartAt = new Date(startAt);
+  const parsedEndAt = new Date(endAt);
+
+  if (
+    !startAt ||
+    Number.isNaN(parsedStartAt.getTime()) ||
+    !endAt ||
+    Number.isNaN(parsedEndAt.getTime())
+  ) {
+    return res.status(400).json({
+      status: "error",
+      message: "Valid task start and end dates are required",
+    });
+  }
+
+  if (parsedEndAt <= parsedStartAt) {
+    return res.status(400).json({
+      status: "error",
+      message: "Task end must be later than task start",
     });
   }
 
@@ -96,12 +231,58 @@ export async function updateTaskController(req, res) {
     normalizedUpdates.title = normalizedUpdates.title.trim();
   }
 
-  const task = await updateTaskById(req.params.id, normalizedUpdates);
+  if (normalizedUpdates.description !== undefined) {
+    normalizedUpdates.description = normalizedUpdates.description.trim();
+  }
+
+  if (normalizedUpdates.projectId !== undefined) {
+    normalizedUpdates.projectId = normalizedUpdates.projectId.trim();
+
+    const project = await getProjectById(
+      normalizedUpdates.projectId,
+      req.user.id,
+    );
+
+    if (!project) {
+      return res.status(400).json({
+        status: "error",
+        message: "Project not found",
+      });
+    }
+  }
+
+  if (normalizedUpdates.startAt !== undefined) {
+    normalizedUpdates.startAt = parsedStartAt;
+  }
+
+  if (normalizedUpdates.endAt !== undefined) {
+    normalizedUpdates.endAt = parsedEndAt;
+  }
+
+  const task = await updateTaskById(
+    req.params.id,
+    req.user.id,
+    normalizedUpdates,
+  );
 
   if (!task) {
     return res.status(404).json({
       status: "error",
       message: "Task not found",
+    });
+  }
+
+  if (task.transitionError) {
+    return res.status(400).json({
+      status: "error",
+      message: "Task status can only move forward",
+    });
+  }
+
+  if (task.projectNotFound) {
+    return res.status(400).json({
+      status: "error",
+      message: "Project not found",
     });
   }
 
@@ -113,7 +294,7 @@ export async function updateTaskController(req, res) {
 }
 
 export async function deleteTaskController(req, res) {
-  const deleted = await deleteTaskById(req.params.id);
+  const deleted = await deleteTaskById(req.params.id, req.user.id);
 
   if (!deleted) {
     return res.status(404).json({

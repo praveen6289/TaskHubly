@@ -1,0 +1,59 @@
+.filters {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.search,
+.project {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search {
+  flex: 1;
+}
+
+.project {
+  width: min(260px, 35%);
+}
+
+.filters label {
+  color: #475467;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.filters input,
+.filters select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  font-size: 14px;
+}
+
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  border-color: #5145e5;
+  box-shadow: 0 0 0 3px rgb(81 69 229 / 12%);
+}
+
+@media (max-width: 560px) {
+  .filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .project {
+    width: 100%;
+  }
+}

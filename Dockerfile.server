@@ -22,7 +22,7 @@ COPY server ./server
 WORKDIR /app/server
 
 # Backend listens on port 5000
-EXPOSE 5000
+EXPOSE 8080
 
 # Start the Express application
 CMD ["node", "src/server.js"]

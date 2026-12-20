@@ -1,16 +1,31 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 
 function Navbar() {
-  return (
-    <nav>
-      <Link to="/" style={{ margin: "10px 20px" }}>
-        Dashboard
-      </Link>
+  const getNavLinkClass = ({ isActive }) =>
+    isActive ? "nav-link active" : "nav-link";
 
-      <Link to="/tasks" style={{ margin: "10px 20px" }}>
-        My Tasks
-      </Link>
-    </nav>
+  return (
+    <header className="app-header">
+      <div className="navbar-container">
+        <NavLink to="/" className="brand">
+          TaskHubly
+        </NavLink>
+
+        <nav className="main-navigation" aria-label="Main navigation">
+          <NavLink to="/" end className={getNavLinkClass}>
+            Dashboard
+          </NavLink>
+
+          <NavLink to="/projects" className={getNavLinkClass}>
+            Projects
+          </NavLink>
+
+          <NavLink to="/tasks" className={getNavLinkClass}>
+            My Tasks
+          </NavLink>
+        </nav>
+      </div>
+    </header>
   );
 }
 

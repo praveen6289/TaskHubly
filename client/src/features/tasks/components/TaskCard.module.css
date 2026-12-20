@@ -1,0 +1,150 @@
+.card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.card:hover,
+.card:focus-visible,
+.selected {
+  border-color: #a5a0f5;
+  box-shadow: 0 0 0 2px rgb(81 69 229 / 8%);
+  outline: none;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.status,
+.overdue {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.todo {
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.in_progress {
+  background: #eef4ff;
+  color: #3538cd;
+}
+
+.done {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.overdue {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.title {
+  margin: 0 0 7px;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  display: -webkit-box;
+  min-height: 38px;
+  margin: 0 0 14px;
+  overflow: hidden;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.project span {
+  color: #98a2b3;
+}
+
+.project strong {
+  color: #475467;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.deadline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f1f3;
+  color: #667085;
+  font-size: 12px;
+}
+
+.deadlineOverdue {
+  color: #b42318;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 13px;
+}
+
+.actions button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #475467;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.actions button:focus-visible {
+  outline: 3px solid rgb(81 69 229 / 20%);
+  outline-offset: 2px;
+}
+
+.actions .primaryAction {
+  border-color: #5145e5;
+  background: #5145e5;
+  color: #fff;
+}
+
+.actions .deleteAction {
+  color: #b42318;
+}

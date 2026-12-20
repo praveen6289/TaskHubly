@@ -1,0 +1,34 @@
+.app {
+  min-height: 100vh;
+  background: #f6f7fb;
+}
+
+.main {
+  min-height: 100vh;
+  margin-left: 250px;
+  transition: margin-left 180ms ease;
+}
+
+.sidebarCollapsed .main {
+  margin-left: 76px;
+}
+
+.content {
+  width: 100%;
+  max-width: 1600px;
+  min-height: calc(100vh - 76px);
+  margin: 0 auto;
+  padding: 30px;
+}
+
+@media (max-width: 767px) {
+  .main,
+  .sidebarCollapsed .main {
+    margin-left: 0;
+  }
+
+  .content {
+    min-height: calc(100vh - 64px);
+    padding: 20px 16px;
+  }
+}
